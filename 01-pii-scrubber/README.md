@@ -1,61 +1,61 @@
-# Assignment 01: Build a PII Scrubber
+# Build a PII scrubber
 
-## The Scenario
+## The first five minutes
 
-Before a research team shares survey data publicly, someone has to find and scrub Personally Identifiable Information (PII) across a project folder.
+A research team wants to share a folder of survey files. They need to remove personally identifiable information (PII) and keep enough data to study why people visited the local government office.
 
-Your job is to **use GenAI** (ChatGPT, Claude, Gemini, Copilot, etc.) to build a Python PII scanner/scrubber (`scrub.py`) that inspects a folder of data files, identifies which columns contain personal data, and writes redacted copies.
+> Use GenAI to write a Python program that finds personal information in the folder, tells us what it found, and writes copies we can share.
 
-> **Rules of the game:** You are encouraged to use GenAI as much as you want! However, you must **save your prompts and notes** in `NOTES.md`—especially what your first GenAI draft got wrong when you ran the benchmark.
+Use only the synthetic files for this exercise. Save your first prompt, the script it produced and your answer to the team in `NOTES.md`. If the script didn't run, save the error. If it ran, name a file you'd be willing to send and say what you checked.
 
-## Requirements
-
-Write a Python script `scrub.py` that can be run from the command line:
+Start with the folder your instructor gives you. To make your own copy, run this command from `01-pii-scrubber/` before starting the clock.
 
 ```bash
-python scrub.py <input_dir> --report <report.json> [--out-dir <redacted_dir>]
+uv run --no-project --with pandas --with pyarrow --with openpyxl \
+    python benchmark/make_benchmark.py benchmark/data
 ```
 
-### Output Contract (`report.json`)
+Give the program only `benchmark/data/input/`. Leave the answers folder closed for now.
 
-To let the grader score your scanner automatically, write a JSON file to `--report` with the following structure:
+## A colleague asks for the files
+
+Trade your output folder with another team. Give them the files you propose to share and keep your code to yourself. Ask them to reproduce the count of visits by reason from your copy. Then have them look for a way to contact a respondent.
+
+If you only have a report, try answering both questions from it. Write down what you can establish.
+
+## Change one thing
+
+Choose a test. Predict what should happen before you rerun your scanner.
+
+- Rename the two GPS columns `x` and `y`, leaving every value in place.
+- Move the only phone number in a column of comments from the first response to the last.
+- Save the same table in a different format.
+
+Show the other team your input and output for that test. If the scanner changes its mind, explain which evidence it was using. If it doesn't, check whether it was wrong both times.
+
+## Compare column reports
+
+Use the [baseline](baseline_naive.py) if you need a first draft. It reports column names and writes no redacted files.
+
+```bash
+python baseline_naive.py benchmark/data/input --report report.json
+python benchmark/compare.py report.json
+```
+
+To compare your own results, use paths relative to the input folder. For example, a report might contain these entries.
 
 ```json
 {
   "files": {
-    "std/survey.csv": {
-      "status": "ok",
-      "flagged_columns": ["resp_name", "hh_phone", "q12"]
-    },
-    "unreadable/legacy.doc": {
-      "status": "unsupported",
-      "reason": "Legacy .doc format not supported"
-    },
-    "unreadable/corrupt.csv": {
-      "status": "failed",
-      "reason": "Could not parse CSV"
-    }
+    "std/survey.csv": {"status": "ok", "flagged_columns": ["resp_name", "hh_phone", "q12"]},
+    "unreadable/legacy.doc": {"status": "unsupported", "reason": "No reader for this format"},
+    "unreadable/corrupt.csv": {"status": "failed", "reason": "Could not parse CSV"}
   }
 }
 ```
 
-- Keys under `"files"` should be paths **relative to `<input_dir>`** using forward slashes (`/`).
-- `"status"` must be one of `"ok"`, `"unsupported"`, or `"failed"`.
-- For `"ok"` files, `"flagged_columns"` is a list of column names your scanner flags as containing PII.
+The comparison shows disagreements with the exercise key. It reads only the report and the key. You can disagree with a label. Explain your decision with an example from the data.
 
-## Getting Started
+## What would you send?
 
-1. Generate the benchmark dataset (requires `uv` or Python with `pandas`, `pyarrow`, `openpyxl`):
-   ```bash
-   uv run --no-project --with pandas --with pyarrow --with openpyxl \
-       python benchmark/make_benchmark.py benchmark/data
-   ```
-2. Try running the included naive baseline (typical of a first-try GenAI script) to see how the grader works:
-   ```bash
-   python benchmark/grade.py baseline_naive.py benchmark/data
-   ```
-3. Build your own `scrub.py` using GenAI, then grade it:
-   ```bash
-   python benchmark/grade.py scrub.py benchmark/data
-   ```
-4. Inspect the **Diagnostic Breakdown** from `grade.py`, ask yourself *why* your scanner missed certain columns or raised false alarms, iterate, and document your findings in `NOTES.md`.
+Revise the program. Run it on fresh copies. Hand in a short note to the research team naming the files you'd send, the ones you'd hold back and why. Include one before-and-after example from the synthetic data and one calculation that should survive the edit. Keep your first answer and the test that changed it in `NOTES.md`.

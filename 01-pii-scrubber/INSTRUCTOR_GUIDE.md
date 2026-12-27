@@ -1,71 +1,55 @@
-# Instructor Guide: Driving Closer Thinking with `01-pii-scrubber`
+# Which file would you send?
 
-## Goal
+Before class, generate the files using the [student instructions](README.md). Hand out just the first prompt and the `input/` folder. Keep the exercise key and baseline for discussion. All examples below come from the synthetic survey or from the small changes described here.
 
-Students almost always start by pasting the prompt into GenAI and getting a 60-line Python script (often using regexes or `presidio-analyzer` on `.csv` files). When they run `benchmark/grade.py`, that first draft fails in specific, instructive ways.
+## Ask for a copy
 
-Use the grader's **Diagnostic Breakdown** to lead a discussion around five hidden assumptions.
+When a team says “it worked,” ask them to hand you the file. If it's a list of columns, ask which attachment to send to a colleague. If it's a new CSV, ask what happened to the other files in the folder.
 
----
+Run the baseline and compare the report. It flags 12 of the 20 target columns in the standard CSV, plus six other columns. It writes no copies. Now give the class this thought experiment. Two programs flag exactly the same 20 target columns. One writes the original data back unchanged. The other drops every column. Which program looks better in the report? Which lets us answer why people came to the office?
 
-## 1. "What data can we read?" (Input & File Accounting Assumptions)
+Ask students to check a proposed copy twice. Can they still find a planted phone number? Can they reproduce the original counts by `reason_visit`? In the 200 rows, 69 people said work, 68 health and 63 family. A check for the number alone would accept an empty file. A check for the counts alone would accept the original. Together they test two particular promises about the copy. Other disclosures can still slip through.
 
-- **What GenAI assumes:** Everything is a clean UTF-8 `.csv`.
-- **What the benchmark tests:**
-  - `.dta` (Stata with variable labels), `.xlsx`, `.parquet`, `.tsv`, `.jsonl`
-  - `qualtrics/export.csv` (3 header rows: variable name, question text, `ImportId`)
-  - `unreadable/corrupt.csv` and `unreadable/legacy.doc`
-- **Discussion questions:**
-  - If your script crashes on `corrupt.csv` or silently skips `survey.dta` and `legacy.doc`, what does a researcher think happened? ("No PII found!" — a silent false negative.)
-  - Why is *"every file accounted for as `ok`, `unsupported`, or `failed`"* a core design principle in `piinata`?
-  - In `qualtrics/export.csv`, row 2 is the actual question text (*"What is the best number to reach you?"*). If you use `pd.read_csv()` naively, you lose the label *and* pollute the data rows.
+## What did the program actually read?
 
----
+Have someone inventory the folder before looking at the scanner's output. The ten files include six versions of the same survey, each with 200 respondents and 46 columns. Use those six as a controlled experiment. The people and answers stayed the same. Only the container changed.
 
-## 2. "What are we assuming about the schema?" (Column & Table-Level Assumptions)
+| Input | What the baseline reports | What to inspect |
+|---|---|---|
+| CSV and TSV | 12 of 20 targets, six other flags in each | Compare the actual column names across copies. |
+| Stata, Excel, Parquet, JSON Lines | Unsupported | Which readers would you use? Which preserve variable labels and identifiers with leading zeros? |
+| Qualtrics | Eight of nine targets, one other flag | Count respondents before and after parsing the headers. |
+| Dirty CSV | One of three targets, one other flag | Compare the same answers in the ordinary CSV. |
+| Corrupt CSV and legacy document | Failed and unsupported, respectively | Which files will be held back? What would an absent report entry mean? |
 
-- **What GenAI assumes:**
-  1. PII columns have obvious names (`email`, `phone`, `name`).
-  2. Each column can be judged in isolation.
-- **What the benchmark tests:**
-  - `q12`–`q26`: PII hidden behind meaningless question numbers (`q12` = emails, `q13` = phones, `q14` = 12-digit IDs, `q15` = names, `q21`/`q22`/`q23` = addresses, `q24`/`q25`/`q26` = SSN/cards/IBAN).
-  - `gps_lat` & `gps_lon` (and `LocationLatitude` / `LocationLongitude`): **Latitude and longitude live in separate neighboring columns.** A single-column or cell-by-cell scanner (including Presidio!) cannot tell `26.482910` from any other decimal number without looking at the neighboring column.
-- **Discussion questions:**
-  - Why did Presidio miss `gps_lat`/`gps_lon`? How does `piinata` detect coordinates? (Two neighboring numeric columns in degree range with >=4 decimals, at least one within ±90, excluding rates/prices/scores.)
+Open the Qualtrics export in a text editor. Under `Q2`, the first three entries after the header are “Who is the head of your household?”, an import identifier, and “Imran Ansari”. A plain CSV reader counts 202 rows. Discarding the first two rows of data fixes the count but loses the best clue about Q2. Keep the question as a label. The same name appears under `q15` in the ordinary survey.
 
----
+## Make a successful detection fail
 
-## 3. "Is the data dirty?" (Normalization & Script Assumptions)
+The baseline catches **both** GPS columns. Ask how. In the first record they hold 26.099877 and 75.809572. Rename them `x` and `y`. The baseline now misses both, even though the coordinates didn't change. Its keyword list happens to include `lat` and `lon`. That also explains why it flags `latrine_type` and `long_term_plan`.
 
-- **What GenAI assumes:** ASCII, clean whitespace, Title Case English names.
-- **What the benchmark tests:**
-  - `dirty/survey_dirty.csv`: zero-width spaces (`\u200b`) inside emails, non-breaking spaces (`\u00a0`), full-width Unicode digits (`９８７６５４３２１０`), en-dashes (`–`) instead of hyphens in SSNs.
-  - `q17`: lowercase names (`sunita devi`).
-  - `q16`: Devanagari names (`सुनीता देवी`).
-- **Discussion questions:**
-  - Why does `piinata` have an explicit **normalize** stage (NFKC compatibility normalization, script digits -> ASCII digits, stripping zero-width/format chars) *before* detection?
-  - What happens when an NER model trained mostly on Title Case English text sees `sunita devi` or `सुनीता देवी`?
+Ask for a pair of columns that would fool a rule based on two precise numbers in range. Two prices can do it. Would a column label, nearby fields, the number of decimal places or a map help? What if longitude comes first? In [piinata's table detector](https://github.com/gojiplus/piinata/blob/main/R/detect_table.R), the evidence includes neighboring fields and words that suggest a competing explanation.
 
----
+Work through the six other flags. The word `reason` contains `son`, as does `season`. The word `relation` contains `lat`. Splitting headers into words avoids these mistakes. It still leaves `personal_income`. Ask whether the researchers need income, whether a very high income could single someone out, and who should make that decision. The synthetic key is a working definition for this exercise.
 
-## 4. "How do we avoid crying wolf?" (Precision, Traps & Thresholds)
+## How much can a value tell you?
 
-- **What GenAI assumes:** Substring keyword matching (`"lat" in col`) + "flag a column if any row matches."
-- **What the benchmark tests:**
-  - **Keyword traps:** `reason_visit` (`"son"`), `latrine_type` (`"lat"`), `long_term_plan` (`"long"`), `season` (`"son"`), `personal_income` (`"personal"`), `household_size`, `relation_head`, etc.
-  - **Entity decoys:** `q32`–`q39` (Indian villages, health centers, government schemes like *Mahatma Gandhi NREGA*, castes, crop varieties, US cities, businesses, street names). Capitalized multi-word strings fool NER models into flagging them as `PERSON` or `ADDRESS`!
-  - **Format decoys:** `q40` is 9-digit order numbers (`100000000`–`999999999`), which look identical to unhyphenated SSNs without column context or validation.
-- **Discussion questions:**
-  - Why does `piinata` split `snake_case`/`camelCase` into **whole tokens** instead of substring matching?
-  - Why does `piinata` require a **share of rows** (e.g., 5% or >=5 values) rather than flagging on 1 stray hit?
-  - How do check-digit validators (Luhn for cards, mod-97 for IBAN) and context evidence (`name` + `value` agreement) separate real IDs from random numbers?
+The first row contains “Imran Ansari”, “मोहम्मद मीणा”, “suresh devi”, “Hindaun Pura” and “Giriraj Bajra”. Ask which are people's names before revealing the columns. The last two are a place and a crop variety. Elsewhere the survey contains names of facilities and government programs. A person's name inside a program name tells us little about the respondent.
 
----
+Compare `village` and `q32`. The key treats the first as the respondent's village and the second as a list of places. Could a scanner infer that distinction from the values? Which question would you ask the survey designer? Try the same exercise with a nine-digit order number in `q40`. A check digit can rule out some candidate identifiers. Passing a format check establishes neither ownership nor how the field is used.
 
-## 5. "What does 'scrubbing' actually mean?" (Pipeline & Safety)
+Have students inspect the dirty file with Python's `repr`. The email in `q12` has a zero-width space immediately before the @ sign. The separators in `q24` are en dashes. Both evade the baseline. The phone in `q13` still matches because Python's digit and space patterns recognize the full-width digits and nonbreaking space in this example. Normalize a working copy for detection. How would you locate the original text to edit if normalization changed its length?
 
-- **Discussion questions after grading:**
-  - **Propose vs. dispose:** Should an automated scrubber silently delete columns, or produce an auditable report + allowlist (`.piinata.yml`) so a human decides?
-  - **Scanner leaks:** If your report prints raw example values (`"Sunita Devi, 9876543210"`), the report itself is now a PII leak!
-  - **Redaction methods:** Dropping vs. `<PLACEHOLDER>` vs. keyed pseudonymization (preserving joins/counts across tables).
-  - **Git hygiene:** If `survey_redacted.csv` is written next to `survey.csv`, the original PII is still in the repo unless `.gitignore`d.
+## How much of a column did we see?
+
+In a copy of `q20_text`, replace all but one response with “No comment”. Put the remaining callback request first, then last. The baseline reads the whole file but tests only the first 50 nonempty values per column. Sorting the rows changes the answer.
+
+The original 200 comments include 43 callback requests with phone numbers, 34 directions to a house and 43 instances of “The road is bad”. Dropping the column protects the phone numbers and loses those 43 complaints. Removing only phone numbers leaves the directions. Ask the team to defend a choice. A minimum share of matching values can help prioritize review while overlooking the one comment that matters.
+
+## Make the release decision
+
+Ask which fields must still join across files. Dropping an identifier, replacing it everywhere with the same placeholder and giving each person a consistent substitute have different consequences for counting and linking people. A substitute can also make someone easier to trace across tables. Have students name the analysis they need to preserve.
+
+Finally, open the proposed attachment, the report and the logs. Are original values in an example or error message? Did someone put originals and copies in the same folder? Can the recipient retrieve a prior version? Adding a file to `.gitignore` leaves earlier commits intact.
+
+For the debrief, compare the decisions students made with [how piinata works](https://github.com/gojiplus/piinata/blob/main/vignettes/articles/design.Rmd). It records unreadable files, combines evidence from labels and values, masks examples by default, and lets a reviewer record exceptions. Ask which decision each team would still want a person to make.
