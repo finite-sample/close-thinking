@@ -35,7 +35,7 @@ Show the other team your input and output for that test. If the scanner changes 
 
 ## Compare column reports
 
-Use the supplied answer key only with the original files. For the renamed copy, check whether the scanner finds `x` and `y` directly. The key still expects `gps_lat` and `gps_lon`.
+At this point, get the `answers/` folder from the instructor and put it next to `input/` in `benchmark/data/` if it is missing. Use the supplied answer key only with the original files. For the renamed copy, check whether the scanner finds `x` and `y` directly. The key still expects `gps_lat` and `gps_lon`.
 
 Use the [baseline](baseline_naive.py) if you need a first draft. It reports column names and writes no redacted files.
 
