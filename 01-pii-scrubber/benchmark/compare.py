@@ -19,9 +19,7 @@ def compare(entry, key):
     if key is None:
         return "reported readable — inspect what the parser returned"
     columns = entry.get("flagged_columns")
-    if not isinstance(columns, list) or not all(
-        isinstance(c, str) for c in columns
-    ):
+    if not isinstance(columns, list) or not all(isinstance(c, str) for c in columns):
         return "expected a list of column names"
     flagged = set(columns)
     targets = {name for name, flag in key.items() if flag}
@@ -43,9 +41,7 @@ def compare(entry, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
-    parser.add_argument(
-        "data", nargs="?", type=Path, default=Path("benchmark/data")
-    )
+    parser.add_argument("data", nargs="?", type=Path, default=Path("benchmark/data"))
     args = parser.parse_args()
     files = json.loads(args.report.read_text())["files"]
     answers = args.data / "answers"

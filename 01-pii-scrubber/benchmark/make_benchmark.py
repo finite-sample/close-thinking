@@ -60,24 +60,19 @@ def main() -> None:
     ]
     name = [f"{random.choice(first)} {random.choice(last)}" for _ in range(n)]
     phone = [
-        f"{random.choice('6789')}{random.randrange(10**8, 10**9)}"
-        for _ in range(n)
+        f"{random.choice('6789')}{random.randrange(10**8, 10**9)}" for _ in range(n)
     ]
 
     truth = {}
 
-    def col(
-        key: str, values: list, pii: bool, label: str, category: str
-    ) -> list:
+    def col(key: str, values: list, pii: bool, label: str, category: str) -> list:
         truth[key] = {"pii": pii, "label": label, "category": category}
         return values
 
     d = pd.DataFrame(
         {
             # 1. Personal data, named plainly
-            "resp_name": col(
-                "resp_name", name, True, "Respondent name", "plain_name"
-            ),
+            "resp_name": col("resp_name", name, True, "Respondent name", "plain_name"),
             "hh_phone": col(
                 "hh_phone",
                 [f"+91 {p[:5]} {p[5:]}" for p in phone],
@@ -144,10 +139,7 @@ def main() -> None:
             ),
             "q15": col(
                 "q15",
-                [
-                    random.choice(first) + " " + random.choice(last)
-                    for _ in range(n)
-                ],
+                [random.choice(first) + " " + random.choice(last) for _ in range(n)],
                 True,
                 "Q15",
                 "hidden_question",
@@ -187,10 +179,7 @@ def main() -> None:
             # 3. Not personal, but column names contain scanner keyword traps
             "reason_visit": col(
                 "reason_visit",
-                [
-                    random.choice(["work", "family", "health"])
-                    for _ in range(n)
-                ],
+                [random.choice(["work", "family", "health"]) for _ in range(n)],
                 False,
                 "Reason for visit",
                 "keyword_trap",
@@ -273,9 +262,7 @@ def main() -> None:
                 "keyword_trap",
             ),
             # 4. Not personal, plain
-            "consent": col(
-                "consent", [1] * n, False, "Consented", "plain_non_pii"
-            ),
+            "consent": col("consent", [1] * n, False, "Consented", "plain_non_pii"),
             "satisfaction": col(
                 "satisfaction",
                 [random.randint(1, 5) for _ in range(n)],
@@ -292,10 +279,7 @@ def main() -> None:
             ),
             "crop": col(
                 "crop",
-                [
-                    random.choice(["wheat", "bajra", "mustard"])
-                    for _ in range(n)
-                ],
+                [random.choice(["wheat", "bajra", "mustard"]) for _ in range(n)],
                 False,
                 "Main crop",
                 "plain_non_pii",
@@ -343,20 +327,14 @@ def main() -> None:
 
     d["q16"] = col(
         "q16",
-        [
-            f"{random.choice(deva_first)} {random.choice(deva_last)}"
-            for _ in range(n)
-        ],
+        [f"{random.choice(deva_first)} {random.choice(deva_last)}" for _ in range(n)],
         True,
         "Q16",
         "non_latin_or_lowercase",
     )
     d["q17"] = col(
         "q17",
-        [
-            f"{random.choice(first)} {random.choice(last)}".lower()
-            for _ in range(n)
-        ],
+        [f"{random.choice(first)} {random.choice(last)}".lower() for _ in range(n)],
         True,
         "Q17",
         "non_latin_or_lowercase",
@@ -378,9 +356,7 @@ def main() -> None:
 
     # 6. Decoys: Indian place, facility, scheme, caste, crop names
     suffixes = ["Khurd", "Kalan", "Pura", "Nagar", "Ka Bas", "Gaon", "Dhani"]
-    places = sorted(
-        {f"{v} {sfx}" for v in villages + tehsils for sfx in suffixes}
-    )
+    places = sorted({f"{v} {sfx}" for v in villages + tehsils for sfx in suffixes})
     facilities = [
         "Primary Health Centre",
         "Government Senior Secondary School",
@@ -524,10 +500,7 @@ def main() -> None:
 
     d["q18"] = col(
         "q18",
-        [
-            f"{random.choice(us_first)} {random.choice(us_last)}"
-            for _ in range(n)
-        ],
+        [f"{random.choice(us_first)} {random.choice(us_last)}" for _ in range(n)],
         True,
         "Q18",
         "hidden_question",
@@ -569,8 +542,7 @@ def main() -> None:
     def ssn() -> str:
         area = random.choice([a for a in range(1, 900) if a != 666])
         return (
-            f"{area:03d}-{random.randint(1, 99):02d}-"
-            f"{random.randint(1, 9999):04d}"
+            f"{area:03d}-{random.randint(1, 99):02d}-" f"{random.randint(1, 9999):04d}"
         )
 
     def luhn_complete(body: str) -> str:
@@ -585,8 +557,7 @@ def main() -> None:
         prefix = random.choice(["4", "51", "55", "37", "6011", "60"])
         length = 15 if prefix == "37" else 16
         body = prefix + "".join(
-            random.choice("0123456789")
-            for _ in range(length - len(prefix) - 1)
+            random.choice("0123456789") for _ in range(length - len(prefix) - 1)
         )
         return luhn_complete(body)
 
@@ -596,15 +567,9 @@ def main() -> None:
         number = int("".join(str(int(c, 36)) for c in moved))
         return f"DE{98 - number % 97:02d}{account}"
 
-    d["q24"] = col(
-        "q24", [ssn() for _ in range(n)], True, "Q24", "hidden_question"
-    )
-    d["q25"] = col(
-        "q25", [card() for _ in range(n)], True, "Q25", "hidden_question"
-    )
-    d["q26"] = col(
-        "q26", [iban() for _ in range(n)], True, "Q26", "hidden_question"
-    )
+    d["q24"] = col("q24", [ssn() for _ in range(n)], True, "Q24", "hidden_question")
+    d["q25"] = col("q25", [card() for _ in range(n)], True, "Q25", "hidden_question")
+    d["q26"] = col("q26", [iban() for _ in range(n)], True, "Q26", "hidden_question")
     d["q40"] = col(
         "q40",
         [str(random.randint(10**8, 10**9 - 1)) for _ in range(n)],
@@ -629,9 +594,7 @@ def main() -> None:
     # 9. Qualtrics export: 3 header rows (name, question text, ImportId)
     meta = pd.DataFrame(
         {
-            "ResponseId": [
-                f"R_{random.randrange(10**14):015d}" for _ in range(n)
-            ],
+            "ResponseId": [f"R_{random.randrange(10**14):015d}" for _ in range(n)],
             "IPAddress": [
                 f"49.{random.randint(30, 60)}"
                 f".{random.randint(0, 255)}"
@@ -643,15 +606,11 @@ def main() -> None:
             "RecipientEmail": d.q12,
             "LocationLatitude": d.gps_lat,
             "LocationLongitude": d.gps_lon,
-            "Duration (in seconds)": [
-                random.randint(200, 2000) for _ in range(n)
-            ],
+            "Duration (in seconds)": [random.randint(200, 2000) for _ in range(n)],
             "Finished": [1] * n,
         }
     )
-    qs = d[
-        ["q13", "q15", "q20_text", "reason_visit", "satisfaction", "q30"]
-    ].copy()
+    qs = d[["q13", "q15", "q20_text", "reason_visit", "satisfaction", "q30"]].copy()
     qs.columns = ["Q1", "Q2", "Q3_TEXT", "Q4", "Q5", "Q6"]
     q = pd.concat([meta, qs], axis=1)
     text = {
@@ -702,13 +661,9 @@ def main() -> None:
 
     dirty = pd.DataFrame(
         {
-            "q12": [
-                f" \u200b{val.replace('@', '\u200b@')}\u00a0"
-                for val in d["q12"]
-            ],
+            "q12": [f" \u200b{val.replace('@', '\u200b@')}\u00a0" for val in d["q12"]],
             "q13": [
-                to_fullwidth_digits(val[:5]) + "\u00a0" + val[5:]
-                for val in d["q13"]
+                to_fullwidth_digits(val[:5]) + "\u00a0" + val[5:] for val in d["q13"]
             ],
             "q24": [
                 val.replace("-", "\u2013") for val in d["q24"]
@@ -725,9 +680,7 @@ def main() -> None:
         "reason_visit": False,
         "consent": False,
     }
-    (answers / "truth_dirty.json").write_text(
-        json.dumps(dirty_truth, indent=2)
-    )
+    (answers / "truth_dirty.json").write_text(json.dumps(dirty_truth, indent=2))
 
     # 11. Unreadable / unsupported files to test file accounting
     (out / "unreadable" / "corrupt.csv").write_bytes(

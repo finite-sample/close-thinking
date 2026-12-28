@@ -39,9 +39,7 @@ def scan_csv(path: Path, sep: str = ",") -> list[str]:
         if not reader.fieldnames:
             return []
         flagged = set()
-        col_values: dict[str, list[str]] = {
-            c: [] for c in reader.fieldnames if c
-        }
+        col_values: dict[str, list[str]] = {c: [] for c in reader.fieldnames if c}
         for row in reader:
             for c in col_values:
                 val = row.get(c) or ""
