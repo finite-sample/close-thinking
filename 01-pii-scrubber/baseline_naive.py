@@ -1,19 +1,33 @@
-"""A naive 'first-try GenAI' PII scrubber for baseline comparison.
+"""A naive 'first-try GenAI' column scanner. It writes no copies.
 
 Demonstrates common blind spots when prompting an LLM without domain thinking:
 - Only reads CSV/TSV (skips .dta, .xlsx, .parquet, .jsonl)
-- Substring matching on column names (triggers keyword traps like reason_visit, latrine_type)
+- Substring matches on headers (reason_visit, latrine_type)
 - Simple regexes without Unicode normalization (misses dirty/non-ASCII data)
-- Single-column only (misses split gps_lat / gps_lon)
+- Finds gps_lat and gps_lon by their headers alone
 - Treats Qualtrics 3-row headers as ordinary CSV rows
 """
+
 import argparse
 import csv
 import json
 import re
 from pathlib import Path
 
-NAME_KEYWORDS = ["name", "phone", "email", "dob", "birth", "address", "lat", "lon", "ssn", "son", "income", "personal"]
+NAME_KEYWORDS = [
+    "name",
+    "phone",
+    "email",
+    "dob",
+    "birth",
+    "address",
+    "lat",
+    "lon",
+    "ssn",
+    "son",
+    "income",
+    "personal",
+]
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"(?:\+?\d[\d\s-]{8,14}\d)")
 SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
@@ -37,7 +51,10 @@ def scan_csv(path: Path, sep: str = ",") -> list[str]:
         if any(kw in low for kw in NAME_KEYWORDS):
             flagged.add(col)
             continue
-        if any(EMAIL_RE.search(v) or PHONE_RE.search(v) or SSN_RE.search(v) for v in vals[:50]):
+        if any(
+            EMAIL_RE.search(v) or PHONE_RE.search(v) or SSN_RE.search(v)
+            for v in vals[:50]
+        ):
             flagged.add(col)
     return sorted(flagged)
 
@@ -46,7 +63,6 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("input_dir")
     parser.add_argument("--report", required=True)
-    parser.add_argument("--out-dir", default=None)
     args = parser.parse_args()
 
     root = Path(args.input_dir)
@@ -56,8 +72,6 @@ def main() -> None:
         if not path.is_file():
             continue
         rel = path.relative_to(root).as_posix()
-        if rel.startswith("truth"):
-            continue
         ext = path.suffix.lower()
         if ext in (".csv", ".tsv"):
             try:
@@ -66,7 +80,10 @@ def main() -> None:
             except Exception as e:
                 files_report[rel] = {"status": "failed", "reason": str(e)}
         else:
-            files_report[rel] = {"status": "unsupported", "reason": f"Unsupported extension: {ext}"}
+            files_report[rel] = {
+                "status": "unsupported",
+                "reason": f"Unsupported extension: {ext}",
+            }
 
     Path(args.report).write_text(json.dumps({"files": files_report}, indent=2))
 

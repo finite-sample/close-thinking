@@ -1,0 +1,8 @@
+repository,attempt,status
+meadow/river,1,ok
+beacon/atlas,1,ok
+park/sun,1,ok
+port/reef,1,failed
+port/reef,2,ok
+shore/cloud,1,ok
+dune/road,1,failed
