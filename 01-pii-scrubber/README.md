@@ -28,7 +28,7 @@ If you only have a report, try answering both questions from it. Write down what
 Work on a copy. Choose a test. Predict what should happen before you rerun your scanner.
 
 - Rename the two GPS columns `x` and `y`, leaving every value in place.
-- Move the only phone number in a column of comments from the first response to the last.
+- In `q20_text`, keep one callback request with a phone number. Replace the other responses with “No comment”. Move the request from the first row to the last.
 - Save the same table in a different format.
 
 Show the other team your input and output for that test. If the scanner changes its mind, explain which evidence it was using. If it doesn't, check whether it was wrong both times.

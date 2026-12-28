@@ -43,7 +43,13 @@ def main():
     parser.add_argument("report", type=Path)
     parser.add_argument("data", nargs="?", type=Path, default=Path("benchmark/data"))
     args = parser.parse_args()
-    files = json.loads(args.report.read_text())["files"]
+    try:
+        report = json.loads(args.report.read_text())
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    if not isinstance(report, dict) or not isinstance(report.get("files"), dict):
+        parser.error("expected a JSON object with a files object")
+    files = report["files"]
     answers = args.data / "answers"
     standard = json.loads((answers / "truth.json").read_text())
     targets = {c: meta["pii"] for c, meta in standard.items()}
