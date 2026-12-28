@@ -25,7 +25,7 @@ If you only have a report, try answering both questions from it. Write down what
 
 ## Change one thing
 
-Choose a test. Predict what should happen before you rerun your scanner.
+Work on a copy. Choose a test. Predict what should happen before you rerun your scanner.
 
 - Rename the two GPS columns `x` and `y`, leaving every value in place.
 - Move the only phone number in a column of comments from the first response to the last.
@@ -34,6 +34,8 @@ Choose a test. Predict what should happen before you rerun your scanner.
 Show the other team your input and output for that test. If the scanner changes its mind, explain which evidence it was using. If it doesn't, check whether it was wrong both times.
 
 ## Compare column reports
+
+Use the supplied answer key only with the original files. For the renamed copy, check whether the scanner finds `x` and `y` directly. The key still expects `gps_lat` and `gps_lon`.
 
 Use the [baseline](baseline_naive.py) if you need a first draft. It reports column names and writes no redacted files.
 
