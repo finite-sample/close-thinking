@@ -41,4 +41,6 @@ This exercise uses invented records. The reversal also occurs in the [recorded i
 | torch | 20,833 | 6,941 |
 | pandas | 19,299 | 9,895 |
 
-The archive has 8,200 roster entries with no import records and no recoverable scan outcome. Which row of the small table can we still report for that roster? The last one. That gives 14.13% for pandas and 9.91% for Torch. A better script cannot recover a log that was never saved.
+The archive has 8,200 roster entries with no import records and no recoverable scan outcome. Using the full roster gives 14.13% for pandas and 9.91% for Torch. With the repository records, we can also count projects importing either library. The two totals above don't tell us how many imported both. We can't recover the share among completed scans without the missing log.
+
+Hide the log in the small example. Which records give us 3/4 and 2/4? What information do we need to get from there to 3/5 and 2/5?
